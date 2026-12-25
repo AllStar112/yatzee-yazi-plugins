@@ -62,6 +62,7 @@ Continue setting up `keymap.toml` in [smart-paste.yazi/README.en.md](./smart-pas
 yatzee-yazi-plugins/
 ├── README.md                          # Main guide (Indonesian)
 ├── README.en.md                       # Main guide (English)
+├── LICENSE                            # Apache-2.0 License
 ├── AGENTS.md                          # Repo conventions & portability rules
 ├── yazi-slot.plugin/
 │   ├── main.lua
@@ -85,3 +86,7 @@ Issues and Pull Requests are welcome. Before submitting Lua changes, follow the 
 ```bash
 luac -p <path-to-file.lua>
 ```
+
+## License
+
+This repository is licensed under the [Apache-2.0](./LICENSE) license.
