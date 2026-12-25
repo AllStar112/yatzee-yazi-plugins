@@ -6,9 +6,10 @@ Plugin multi-slot seleksi `<Space>` untuk [Yazi](https://yazi-rs.github.io/). Me
 
 ## Fitur Utama
 
-- **Multi-Slot Seleksi per Tab**: Setiap tab punya slot independen (default langsung tersedia **3 slot** saat Yazi dibuka/di-restart, dan bisa ditambah atau dihapus sesuka hati).
-- **Indikator Status Bar**: Menampilkan badge `Slot X/Y` di sisi kanan status bar agar selalu jelas berapa jumlah slot yang ada dan slot mana yang sedang aktif.
-- **Pratinjau Panel Kiri (`Selected (N)`)**: Menampilkan daftar file yang sedang diseleksi pada bagian bawah panel kiri (maksimal ~35% tinggi panel). Otomatis menghilang saat tidak ada file terseleksi.
+- **Multi-Slot Seleksi & Yank/Cut per Tab**: Setiap tab punya slot independen (default langsung tersedia **3 slot** saat Yazi dibuka/di-restart, dan bisa ditambah atau dihapus sesuka hati). Status `select`, `yank` (copy), dan `cut` terisolasi di tiap slot.
+- **Indikator Status Bar**: Menampilkan badge `Slot X/Y` di sisi kanan status bar dan badge kuning `Busy ... · w:tasks` saat ada tugas background Yazi yang sedang berjalan.
+- **Panel Pojok Kiri Bawah Multifungsi**: Menampilkan daftar file aktif sesuai statusnya — `Selected (N)` (kuning), `Yanked (N)` (hijau), atau `Cut (N)` (merah) — hingga ~35% tinggi panel kiri, dan otomatis menghilang saat kosong.
+- **Penanda Slot Lain di Baris File**: Menampilkan badge warna kecil (mis. `[S1 Y2]`, `[X2]`) di sebelah nama file yang sedang dipegang oleh slot lain, tanpa menghalangi kamu memilih file yang sama di slot aktif.
 - **Popup Menu Ringkas**: Menekan tombol pemicu (default `` ` ``) membuka modal bersih di bagian bawah berisi 5 aksi (`n`, `]`, `[`, `d`, `<1-9>`).
 - **Lintas Direktori & File Tersembunyi**: Seleksi file dari banyak folder berbeda maupun file tersembunyi (`.dotfile`) tetap dipulihkan dengan akurat tanpa mengubah posisi direktori kerja (`cwd`) maupun status `show_hidden`.
 - **Tahan Error (Missing File Handling)**: Jika file yang terpilih di Slot 1 dipindahkan, diubah namanya, atau dihapus saat kamu berada di Slot 2, plugin akan memberi notifikasi peringatan (`Missing (N): ...`) di baris kedua **tanpa membatalkan** sisa file lain yang masih valid.
@@ -22,9 +23,9 @@ Plugin multi-slot seleksi `<Space>` untuk [Yazi](https://yazi-rs.github.io/). Me
 
 ### 1. Salin plugin ke direktori plugin Yazi
 
-Dari root monorepo `yatzee-yazi-plugins`:
-
 ```bash
+git clone https://github.com/AllStar112/yatzee-yazi-plugins.git
+cd yatzee-yazi-plugins
 mkdir -p ~/.config/yazi/plugins/select-slots.yazi
 cp yazi-slot.plugin/main.lua ~/.config/yazi/plugins/select-slots.yazi/main.lua
 ```

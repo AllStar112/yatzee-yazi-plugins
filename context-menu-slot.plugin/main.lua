@@ -143,9 +143,10 @@ local function query_xdg_apps(mimes, existing_items)
 	local unique_mimes = {}
 	local seen_m = {}
 	for _, m in ipairs(mimes) do
-		if not seen_m[m] then
-			seen_m[m] = true
-			unique_mimes[#unique_mimes + 1] = m
+		local q = (m == "inode/x-empty" or m == "inode/empty") and "text/plain" or m
+		if not seen_m[q] then
+			seen_m[q] = true
+			unique_mimes[#unique_mimes + 1] = q
 		end
 	end
 

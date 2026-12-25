@@ -29,9 +29,9 @@ Framework submenu interaktif untuk [Yazi](https://yazi-rs.github.io/) yang terin
 
 ### 1. Salin plugin ke direktori plugin Yazi
 
-Dari root monorepo `yatzee-yazi-plugins`:
-
 ```bash
+git clone https://github.com/AllStar112/yatzee-yazi-plugins.git
+cd yatzee-yazi-plugins
 mkdir -p ~/.config/yazi/plugins/context-menu.yazi
 cp context-menu-slot.plugin/main.lua context-menu-slot.plugin/context-menu.lua ~/.config/yazi/plugins/context-menu.yazi/
 ```

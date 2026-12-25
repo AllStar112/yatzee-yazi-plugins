@@ -1,15 +1,45 @@
 --- @since 25.5.28
 
+local function empty_slot()
+	return { selected = {}, yanked = {}, is_cut = false }
+end
+
+local function rebuild_other_marks(t)
+	local marks = {}
+	for idx, slot in ipairs(t.slots) do
+		if idx ~= t.active then
+			local seen_in_slot = {}
+			for _, p in ipairs(slot.yanked or {}) do
+				seen_in_slot[p] = true
+				marks[p] = marks[p] or {}
+				marks[p][#marks[p] + 1] = { idx = idx, kind = slot.is_cut and "X" or "Y" }
+			end
+			for _, p in ipairs(slot.selected or {}) do
+				if not seen_in_slot[p] then
+					marks[p] = marks[p] or {}
+					marks[p][#marks[p] + 1] = { idx = idx, kind = "S" }
+				end
+			end
+		end
+	end
+	t.other_marks = marks
+end
+
 local function tab_state(st)
 	st.tabs = st.tabs or {}
 	local id = cx.active.id.value
 	local t = st.tabs[id]
 	if not t then
-		t = { slots = { {}, {}, {} }, active = 1, busy = false }
+		t = { slots = { empty_slot(), empty_slot(), empty_slot() }, active = 1, busy = false }
 		st.tabs[id] = t
 	end
 	return t
 end
+
+local get_other_marks = ya.sync(function(st, url_str)
+	local t = tab_state(st)
+	return t.other_marks and t.other_marks[url_str] or nil
+end)
 
 local function read_selected()
 	local items = {}
@@ -22,6 +52,19 @@ local function read_selected()
 		end
 	end
 	return items
+end
+
+local function read_yanked()
+	local items = {}
+	local seen = {}
+	for _, item in pairs(cx.yanked) do
+		local path = tostring(item.url or item)
+		if not seen[path] then
+			seen[path] = true
+			items[#items + 1] = path
+		end
+	end
+	return items, cx.yanked.is_cut == true
 end
 
 local function has_hidden_component(paths)
@@ -138,16 +181,23 @@ local prepare_action = ya.sync(function(st, action)
 		return { busy = true }
 	end
 
-	-- Always snapshot current selection before mutating slots
-	t.slots[t.active] = read_selected()
+	-- Always snapshot current selection and yank/cut state before mutating slots
+	local yanked, is_cut = read_yanked()
+	t.slots[t.active] = {
+		selected = read_selected(),
+		yanked = yanked,
+		is_cut = is_cut,
+	}
 
 	local orig_cwd = tostring(cx.active.current.cwd)
 	local orig_hov = cx.active.current.hovered and tostring(cx.active.current.hovered.url) or nil
 
 	if action == "new" then
-		t.slots[#t.slots + 1] = {}
+		t.slots[#t.slots + 1] = empty_slot()
 		t.active = #t.slots
+		rebuild_other_marks(t)
 		ya.emit("escape", { visual = true, select = true })
+		ya.emit("unyank", {})
 		return {
 			done = true,
 			msg = ("Created and switched to Slot %d/%d"):format(t.active, #t.slots),
@@ -167,14 +217,16 @@ local prepare_action = ya.sync(function(st, action)
 			done = false,
 			action = action,
 			target = target,
-			paths = t.slots[target],
+			slot = t.slots[target],
 			orig_cwd = orig_cwd,
 			orig_hov = orig_hov,
 		}
 	elseif action == "close" then
 		if #t.slots == 1 then
-			t.slots[1] = {}
+			t.slots[1] = empty_slot()
+			rebuild_other_marks(t)
 			ya.emit("escape", { visual = true, select = true })
+			ya.emit("unyank", {})
 			return {
 				done = true,
 				msg = "Cleared Slot 1/1 (cannot close the last slot).",
@@ -190,7 +242,7 @@ local prepare_action = ya.sync(function(st, action)
 			action = "close",
 			closed = closed,
 			target = target,
-			paths = t.slots[src_idx],
+			slot = t.slots[src_idx],
 			orig_cwd = orig_cwd,
 			orig_hov = orig_hov,
 		}
@@ -217,7 +269,7 @@ local prepare_action = ya.sync(function(st, action)
 				done = false,
 				action = "goto",
 				target = target,
-				paths = t.slots[target],
+				slot = t.slots[target],
 				orig_cwd = orig_cwd,
 				orig_hov = orig_hov,
 			}
@@ -227,7 +279,7 @@ local prepare_action = ya.sync(function(st, action)
 	return { done = true }
 end)
 
-local commit_switch = ya.sync(function(st, plan, valid, restore_hov, restore_cwd)
+local commit_switch = ya.sync(function(st, plan, valid_sel, valid_yank, is_cut, restore_hov, restore_cwd)
 	local t = tab_state(st)
 	t.busy = false
 
@@ -236,20 +288,38 @@ local commit_switch = ya.sync(function(st, plan, valid, restore_hov, restore_cwd
 	end
 
 	t.active = plan.target
-	t.slots[t.active] = valid
+	t.slots[t.active] = {
+		selected = valid_sel,
+		yanked = valid_yank,
+		is_cut = #valid_yank > 0 and is_cut or false,
+	}
+	rebuild_other_marks(t)
 
 	ya.emit("escape", { visual = true, select = true, filter = true })
+	ya.emit("unyank", {})
 
-	if #valid > 0 then
+	if #valid_yank > 0 or #valid_sel > 0 then
 		local was_hidden = cx.active.pref.show_hidden
-		local need_hidden = not was_hidden and has_hidden_component(valid)
+		local need_hidden = not was_hidden
+			and (has_hidden_component(valid_yank) or has_hidden_component(valid_sel))
 		if need_hidden then
 			ya.emit("hidden", { "show" })
 		end
 
-		for _, path in ipairs(valid) do
-			ya.emit("reveal", { Url(path) })
-			ya.emit("toggle", { state = "on" })
+		if #valid_yank > 0 then
+			for _, path in ipairs(valid_yank) do
+				ya.emit("reveal", { Url(path) })
+				ya.emit("toggle", { state = "on" })
+			end
+			ya.emit("yank", { cut = is_cut })
+			ya.emit("escape", { select = true })
+		end
+
+		if #valid_sel > 0 then
+			for _, path in ipairs(valid_sel) do
+				ya.emit("reveal", { Url(path) })
+				ya.emit("toggle", { state = "on" })
+			end
 		end
 
 		if restore_hov then
@@ -273,19 +343,74 @@ end)
 
 local function setup()
 	Status:children_add(function()
+		local ok, p = pcall(function()
+			return cx.tasks and cx.tasks.summary
+		end)
+		if not ok or not p or (p.total or 0) == 0 then
+			return ui.Line({})
+		end
+		local running = (p.total or 0) - (p.success or p.succ or 0) - (p.failed or p.fail or 0)
+		if running <= 0 then
+			return ui.Line({})
+		end
+		local text
+		if p.found and p.found > 0 then
+			local pct = math.min(100, math.floor((p.processed or 0) * 100 / p.found))
+			text = (" Busy %d%% (%d) · w:tasks "):format(pct, running)
+		else
+			text = (" Busy (%d) · w:tasks "):format(running)
+		end
+		return ui.Line({
+			ui.Span(text):fg("black"):bg("yellow"):bold(),
+			ui.Span(" "),
+		})
+	end, 1400, Status.RIGHT)
+
+	Status:children_add(function()
 		local active, total = get_indicator()
 		return ui.Line({
 			ui.Span((" Slot %d/%d "):format(active, total)):fg("black"):bg("blue"):bold(),
 		})
 	end, 1500, Status.RIGHT)
 
+	Entity:children_add(function(self)
+		local file = self._file
+		if not file then
+			return ui.Line({})
+		end
+		local entries = get_other_marks(tostring(file.url))
+		if not entries or #entries == 0 then
+			return ui.Line({})
+		end
+		local spans = { ui.Span(" ["):fg("darkgray") }
+		for i, e in ipairs(entries) do
+			if i > 1 then
+				spans[#spans + 1] = ui.Span(" ")
+			end
+			local color = e.kind == "X" and "red" or (e.kind == "Y" and "green" or "yellow")
+			spans[#spans + 1] = ui.Span(e.kind .. tostring(e.idx)):fg(color):bold()
+		end
+		spans[#spans + 1] = ui.Span("]"):fg("darkgray")
+		return ui.Line(spans)
+	end, 5000)
+
 	local orig_parent_redraw = Parent.redraw
 	function Parent:redraw()
 		local elems = orig_parent_redraw(self)
-		local items = read_selected()
 		local area = self._area
-		if #items == 0 or not area or area.h < 6 or area.w < 8 then
+		if not area or area.h < 6 or area.w < 8 then
 			return elems
+		end
+
+		local items = read_selected()
+		local mode = "selected"
+		if #items == 0 then
+			local yanked, is_cut = read_yanked()
+			if #yanked == 0 then
+				return elems
+			end
+			items = yanked
+			mode = is_cut and "cut" or "yank"
 		end
 
 		table.sort(items)
@@ -308,11 +433,24 @@ local function setup()
 			lines[inner_h] = ui.Line((" +%d more"):format(rest)):fg("yellow")
 		end
 
-		local title = area.w >= 18
-			and (" Selected (%d) "):format(#items)
-			or (" Sel (%d) "):format(#items)
+		local title, color
+		if mode == "cut" then
+			title = (" Cut (%d) "):format(#items)
+			color = "red"
+		elseif mode == "yank" then
+			title = area.w >= 16 and (" Yanked (%d) "):format(#items) or (" Yank (%d) "):format(#items)
+			color = "green"
+		else
+			title = area.w >= 18 and (" Selected (%d) "):format(#items) or (" Sel (%d) "):format(#items)
+			color = "yellow"
+		end
+
 		elems[#elems + 1] = ui.Clear(rect)
-		elems[#elems + 1] = ui.Border(ui.Edge.ALL):area(rect):type(ui.Border.ROUNDED):title(ui.Line(title))
+		elems[#elems + 1] = ui.Border(ui.Edge.ALL)
+			:area(rect)
+			:type(ui.Border.ROUNDED)
+			:style(ui.Style():fg(color))
+			:title(ui.Line(ui.Span(title):fg(color):bold()))
 		elems[#elems + 1] = ui.Text(lines):area(rect:pad(ui.Pad(1, 1, 1, 1)))
 		return elems
 	end
@@ -330,16 +468,24 @@ local function run_action(action)
 		return
 	end
 
-	local ok, valid, missing, restore_hov, restore_cwd = pcall(function()
-		local v, m = {}, {}
-		for _, path in ipairs(plan.paths or {}) do
-			local cha = fs.cha(Url(path), false)
-			if cha then
-				v[#v + 1] = path
-			else
-				m[#m + 1] = path
+	local ok, valid_sel, valid_yank, is_cut, missing, restore_hov, restore_cwd = pcall(function()
+		local slot = plan.slot or empty_slot()
+		local v_sel, v_yank, m = {}, {}, {}
+		local seen_missing = {}
+
+		local function check_list(src, dst)
+			for _, path in ipairs(src or {}) do
+				if fs.cha(Url(path), false) then
+					dst[#dst + 1] = path
+				elseif not seen_missing[path] then
+					seen_missing[path] = true
+					m[#m + 1] = path
+				end
 			end
 		end
+
+		check_list(slot.selected, v_sel)
+		check_list(slot.yanked, v_yank)
 
 		local r_hov = nil
 		if plan.orig_hov and fs.cha(Url(plan.orig_hov), false) then
@@ -349,7 +495,7 @@ local function run_action(action)
 		if not r_hov and plan.orig_cwd and fs.cha(Url(plan.orig_cwd), false) then
 			r_cwd = plan.orig_cwd
 		end
-		return v, m, r_hov, r_cwd
+		return v_sel, v_yank, slot.is_cut == true, m, r_hov, r_cwd
 	end)
 
 	if not ok then
@@ -358,15 +504,24 @@ local function run_action(action)
 		return
 	end
 
-	local active, total = commit_switch(plan, valid, restore_hov, restore_cwd)
+	local active, total = commit_switch(plan, valid_sel, valid_yank, is_cut, restore_hov, restore_cwd)
+
+	local parts = {}
+	if #valid_sel > 0 or #valid_yank == 0 then
+		parts[#parts + 1] = ("%d selected"):format(#valid_sel)
+	end
+	if #valid_yank > 0 then
+		parts[#parts + 1] = ("%d %s"):format(#valid_yank, is_cut and "cut" or "copied")
+	end
+	local summary = table.concat(parts, ", ")
 
 	local base_msg
 	if plan.action == "close" then
-		base_msg = ("Closed Slot %d, now on Slot %d/%d (%d selected)"):format(
-			plan.closed, active, total, #valid
+		base_msg = ("Closed Slot %d, now on Slot %d/%d (%s)"):format(
+			plan.closed, active, total, summary
 		)
 	else
-		base_msg = ("Switched to Slot %d/%d (%d selected)"):format(active, total, #valid)
+		base_msg = ("Switched to Slot %d/%d (%s)"):format(active, total, summary)
 	end
 
 	if #missing > 0 then

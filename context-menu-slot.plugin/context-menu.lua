@@ -32,27 +32,13 @@ return {
 		title = "Open With",
 		auto_xdg = true,
 		items = {
-			{
-				label = "Open with VLC",
-				mime = { "inode/directory", "video/*", "audio/*" },
-				multiselect = true,
-				cmd = { "vlc" },
-				orphan = true,
-			},
-			{
-				label = "Open with Vim",
-				mime = TEXT_MIMES,
-				multiselect = true,
-				cmd = { "vim" },
-				block = true,
-			},
-			{
-				label = "Open with VS Code",
-				mime = TEXT_MIMES,
-				multiselect = true,
-				cmd = { "code" },
-				orphan = true,
-			},
+			-- {
+			-- 	label = "Open with VS Code",
+			-- 	mime = TEXT_MIMES,
+			-- 	multiselect = true,
+			-- 	cmd = { "code" },
+			-- 	orphan = true,
+			-- },
 			{
 				label = "Custom command...",
 				always = true,

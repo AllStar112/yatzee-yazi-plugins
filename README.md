@@ -1,43 +1,52 @@
 # yatzee-yazi-plugins
 
-Monorepo koleksi plugin modular untuk [Yazi](https://yazi-rs.github.io/) (terminal file manager). Setiap plugin berdiri sendiri di dalam foldernya masing-masing lengkap dengan dokumentasi, cara instalasi, dan konfigurasi terpisah sehingga kamu bisa memilih untuk memasang salah satu atau semuanya.
+Koleksi plugin modular untuk [Yazi](https://yazi-rs.github.io/) yang menambah multi-slot seleksi & yank/cut, submenu `Open With` otomatis ala Dolphin, serta deteksi konflik saat paste — tanpa merusak alur bawaan Yazi.
+
+> **Status**: Aktif dikembangkan dan digunakan harian. Diuji pada **Yazi `26.9.1`** (Linux).
+
+## Kenapa Monorepo Ini?
+
+Bawaan Yazi sangat cepat, tetapi memiliki tiga batasan harian yang langsung diselesaikan oleh plugin di repo ini:
+1. **Hanya ada 1 daftar seleksi & yank/cut** → [`yazi-slot.plugin`](./yazi-slot.plugin/README.md) memisahkannya menjadi banyak slot per tab, lengkap dengan penanda `[S1 Y2]` di daftar file.
+2. **`open --interactive` bersifat flat & statis** → [`context-menu-slot.plugin`](./context-menu-slot.plugin/README.md) menambahkan submenu `Open With >` dengan deteksi aplikasi XDG otomatis (`gio mime`) dan filter irisan untuk multiselect.
+3. **`paste` tidak memeriksa konflik lebih dulu** → [`smart-paste.yazi`](./smart-paste.yazi/README.md) memberi pilihan `Cancel`, `Duplicate`, atau `Inspect` sebelum menempelkan file yang bentrok.
 
 ## Daftar Plugin
 
 | Plugin | Folder | Fungsi Singkat | Dokumentasi |
 | :--- | :--- | :--- | :--- |
-| **Selection Slots** (`select-slots.yazi`) | [`yazi-slot.plugin/`](./yazi-slot.plugin/) | Multi-slot seleksi `<Space>` per tab, indikator `Slot X/Y` di status bar, pratinjau file terpilih di panel kiri, lintas direktori, dan tahan file hilang (*missing file handling*). | [Baca Panduan](./yazi-slot.plugin/README.md) |
-| **Context Menu** (`context-menu.yazi`) | [`context-menu-slot.plugin/`](./context-menu-slot.plugin/) | Framework submenu interaktif untuk `open --interactive` bawaan Yazi dengan deteksi aplikasi XDG otomatis (`gio mime` ala Dolphin), multiselect irisan, `Custom command...`, dan config live-reload di `context-menu.lua`. | [Baca Panduan](./context-menu-slot.plugin/README.md) |
+| **Selection Slots** (`select-slots.yazi`) | [`yazi-slot.plugin/`](./yazi-slot.plugin/) | Multi-slot seleksi & yank/cut per tab (default 3 slot), indikator `Slot X/Y` & `Busy · w:tasks`, panel kiri multifungsi (`Selected`/`Yanked`/`Cut`), serta badge `[S1 Y2]` di baris file. | [Panduan](./yazi-slot.plugin/README.md) |
+| **Context Menu** (`context-menu.yazi`) | [`context-menu-slot.plugin/`](./context-menu-slot.plugin/) | Framework submenu untuk `open --interactive` dengan deteksi XDG otomatis (`gio mime`), multiselect irisan, `Custom command...`, dan config live-reload di `context-menu.lua`. | [Panduan](./context-menu-slot.plugin/README.md) |
+| **Smart Paste** (`smart-paste.yazi`) | [`smart-paste.yazi/`](./smart-paste.yazi/) | Deteksi konflik nama file sebelum paste dengan opsi `Cancel`, `Duplicate`, atau `Inspect conflicts` via `fzf`. | [Panduan](./smart-paste.yazi/README.md) |
 
-## Struktur Monorepo
+## Struktur Repositori
 
 ```text
 yatzee-yazi-plugins/
-├── README.md                          # Dokumentasi utama monorepo ini
-├── yazi-slot.plugin/                  # Plugin multi-slot seleksi <Space>
+├── README.md                          # Halaman utama monorepo ini
+├── AGENTS.md                          # Konvensi struktur untuk kontributor & AI agent
+├── yazi-slot.plugin/                  # Multi-slot seleksi & yank/cut
 │   ├── main.lua
 │   └── README.md
-└── context-menu-slot.plugin/          # Plugin framework submenu & Open With XDG
+├── context-menu-slot.plugin/          # Framework submenu & Open With XDG
+│   ├── main.lua
+│   ├── context-menu.lua               # Contoh/template konfigurasi
+│   └── README.md
+└── smart-paste.yazi/                  # Paste dengan deteksi konflik
     ├── main.lua
-    ├── context-menu.lua
     └── README.md
 ```
 
-## Prasyarat Umum
+## Instalasi Cepat
 
-- **Yazi** `>= 25.5.28` (diuji penuh pada Yazi `26.9.1`).
-- Untuk prasyarat spesifik per plugin (misalnya `file`, `gio`, `setsid` pada `context-menu-slot.plugin`), lihat `README.md` masing-masing plugin.
-
-## Instalasi Cepat dari Monorepo
-
-Clone repositori ini sekali, lalu salin (atau symlink) hanya plugin yang ingin kamu gunakan ke direktori plugin Yazi (`~/.config/yazi/plugins/`):
+Clone repositori ini sekali, lalu salin (atau symlink `main.lua`) hanya plugin yang kamu butuhkan:
 
 ```bash
-git clone <URL_REPO_KAMU> yatzee-yazi-plugins
+git clone https://github.com/AllStar112/yatzee-yazi-plugins.git
 cd yatzee-yazi-plugins
 ```
 
-### Pasang `yazi-slot.plugin`
+### 1. Pasang `yazi-slot.plugin`
 
 ```bash
 mkdir -p ~/.config/yazi/plugins/select-slots.yazi
@@ -46,7 +55,7 @@ cp yazi-slot.plugin/main.lua ~/.config/yazi/plugins/select-slots.yazi/
 
 Lanjutkan konfigurasi `init.lua` dan `keymap.toml` di [yazi-slot.plugin/README.md](./yazi-slot.plugin/README.md).
 
-### Pasang `context-menu-slot.plugin`
+### 2. Pasang `context-menu-slot.plugin`
 
 ```bash
 mkdir -p ~/.config/yazi/plugins/context-menu.yazi
@@ -55,7 +64,16 @@ cp context-menu-slot.plugin/main.lua context-menu-slot.plugin/context-menu.lua ~
 
 Lanjutkan konfigurasi `yazi.toml` dan `keymap.toml` di [context-menu-slot.plugin/README.md](./context-menu-slot.plugin/README.md).
 
-## Penggunaan Bersama
+### 3. Pasang `smart-paste.yazi`
 
-Kedua plugin dirancang saling melengkapi tanpa konflik:
-- Kamu bisa mengumpulkan banyak file di berbagai slot menggunakan [`yazi-slot.plugin`](./yazi-slot.plugin/README.md), lalu membuka semua file di slot aktif lewat `Shift+O` / `Shift+Enter` → **`Open With >`** menggunakan [`context-menu-slot.plugin`](./context-menu-slot.plugin/README.md).
+```bash
+mkdir -p ~/.config/yazi/plugins/smart-paste.yazi
+cp smart-paste.yazi/main.lua ~/.config/yazi/plugins/smart-paste.yazi/
+```
+
+Lanjutkan konfigurasi `keymap.toml` di [smart-paste.yazi/README.md](./smart-paste.yazi/README.md).
+
+## Apa yang Tidak Dilakukan Repo Ini
+
+- Tidak memaksa memasang semua plugin sekaligus — setiap folder berdiri sendiri dan bebas dipasang terpisah.
+- Tidak menyimpan data atau konfigurasi pribadi di `main.lua`; untuk plugin yang punya konfigurasi terpisah (`context-menu.lua`), file di repo hanya berfungsi sebagai contoh/template.
