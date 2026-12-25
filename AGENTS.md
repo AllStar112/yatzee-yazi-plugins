@@ -10,13 +10,17 @@ Setiap plugin berada di dalam foldernya sendiri di root repositori:
 yatzee-yazi-plugins/
 ├── AGENTS.md
 ├── README.md
-├── yazi-slot.plugin/
+├── <nama-plugin>.yazi/
 │   ├── main.lua
 │   └── README.md
-└── context-menu-slot.plugin/
-    ├── main.lua
-    ├── context-menu.lua
-    └── README.md
+├── <nama-plugin-2>.yazi/
+│   ├── main.lua
+│   ├── <nama-file-config>.lua
+│   └── README.md
+│
+└── <dan seterusnya>
+
+
 ```
 
 ## Konvensi File Plugin

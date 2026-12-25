@@ -1,46 +1,43 @@
-[← Kembali ke Monorepo `yatzee-yazi-plugins`](../README.md)
+[← Kembali ke `yatzee-yazi-plugins`](../README.md) · **Bahasa Indonesia** | [English](./README.en.md)
 
-# yazi-slot.plugin (`select-slots.yazi`)
+# Selection Slots (`select-slots.yazi`)
 
-Plugin multi-slot seleksi `<Space>` untuk [Yazi](https://yazi-rs.github.io/). Memungkinkan kamu mengesampingkan daftar file yang sedang diseleksi ke slot lain, mengerjakan tugas lain tanpa kehilangan seleksi sebelumnya, lalu kembali lagi kapan saja — lengkap dengan indikator slot di status bar dan pratinjau file terpilih di panel kiri.
+Plugin multi-slot seleksi `<Space>` dan `yank`/`cut` untuk [Yazi](https://yazi-rs.github.io/). Berguna saat kamu sedang menyeleksi banyak file di satu pekerjaan, lalu perlu pindah sebentar untuk memindahkan/menyalin file lain tanpa kehilangan seleksi sebelumnya.
 
-## Fitur Utama
+## Fitur
 
-- **Multi-Slot Seleksi & Yank/Cut per Tab**: Setiap tab punya slot independen (default langsung tersedia **3 slot** saat Yazi dibuka/di-restart, dan bisa ditambah atau dihapus sesuka hati). Status `select`, `yank` (copy), dan `cut` terisolasi di tiap slot.
-- **Indikator Status Bar**: Menampilkan badge `Slot X/Y` di sisi kanan status bar dan badge kuning `Busy ... · w:tasks` saat ada tugas background Yazi yang sedang berjalan.
-- **Panel Pojok Kiri Bawah Multifungsi**: Menampilkan daftar file aktif sesuai statusnya — `Selected (N)` (kuning), `Yanked (N)` (hijau), atau `Cut (N)` (merah) — hingga ~35% tinggi panel kiri, dan otomatis menghilang saat kosong.
-- **Penanda Slot Lain di Baris File**: Menampilkan badge warna kecil (mis. `[S1 Y2]`, `[X2]`) di sebelah nama file yang sedang dipegang oleh slot lain, tanpa menghalangi kamu memilih file yang sama di slot aktif.
-- **Popup Menu Ringkas**: Menekan tombol pemicu (default `` ` ``) membuka modal bersih di bagian bawah berisi 5 aksi (`n`, `]`, `[`, `d`, `<1-9>`).
-- **Lintas Direktori & File Tersembunyi**: Seleksi file dari banyak folder berbeda maupun file tersembunyi (`.dotfile`) tetap dipulihkan dengan akurat tanpa mengubah posisi direktori kerja (`cwd`) maupun status `show_hidden`.
-- **Tahan Error (Missing File Handling)**: Jika file yang terpilih di Slot 1 dipindahkan, diubah namanya, atau dihapus saat kamu berada di Slot 2, plugin akan memberi notifikasi peringatan (`Missing (N): ...`) di baris kedua **tanpa membatalkan** sisa file lain yang masih valid.
+- **Multi-slot per tab:** Setiap tab punya daftar slot sendiri (default **3 slot** saat Yazi dibuka, bisa ditambah atau dihapus kapan saja). Status `select`, `yank`, dan `cut` terpisah di tiap slot.
+- **Indikator status bar:** Menampilkan `Slot X/Y` di kanan bawah status bar, serta badge `Busy ... · w:tasks` saat ada background task Yazi yang sedang berjalan.
+- **Panel pratinjau kiri bawah:** Menampilkan daftar file aktif sesuai status (`Selected (N)`, `Yanked (N)`, atau `Cut (N)`) hingga ~35% tinggi panel kiri, dan otomatis hilang saat kosong.
+- **Penanda slot lain di baris file:** Menampilkan badge singkat seperti `[S1 Y2]` atau `[X2]` di sebelah nama file yang sedang dipegang slot lain (`S` = selected, `Y` = yanked, `X` = cut), tanpa menghalangi pemilihan di slot aktif.
+- **Lintas direktori & dotfile:** Seleksi lintas folder dan file tersembunyi dipulihkan utuh tanpa mengubah `cwd` maupun status `show_hidden`.
+- **Tahan terhadap file hilang:** Jika file di Slot 1 dipindahkan/dihapus saat kamu bekerja di Slot 2, plugin menampilkan peringatan `Missing (N): ...` dan tetap memulihkan sisa file yang masih ada.
 
 ## Prasyarat
 
-- **Yazi** `>= 25.5.28` (diuji penuh pada Yazi `26.9.1`).
-- Tidak memerlukan dependensi eksternal tambahan.
+- **Yazi** `>= 25.5.28` (diuji pada Yazi `26.9.1`).
+- Tanpa dependensi eksternal.
 
-## Cara Install
+## Instalasi
 
-### 1. Salin plugin ke direktori plugin Yazi
+### 1. Salin `main.lua` ke folder plugin Yazi
 
 ```bash
 git clone https://github.com/AllStar112/yatzee-yazi-plugins.git
 cd yatzee-yazi-plugins
 mkdir -p ~/.config/yazi/plugins/select-slots.yazi
-cp yazi-slot.plugin/main.lua ~/.config/yazi/plugins/select-slots.yazi/main.lua
+cp yazi-slot.plugin/main.lua ~/.config/yazi/plugins/select-slots.yazi/
 ```
 
 ### 2. Aktifkan di `~/.config/yazi/init.lua`
 
-Tambahkan baris berikut ke `~/.config/yazi/init.lua` (buat file-nya jika belum ada):
+Tambahkan baris berikut (buat file jika belum ada) agar indikator status bar, panel kiri, dan penanda `[S1 Y2]` aktif:
 
 ```lua
 require("select-slots"):setup()
 ```
 
 ### 3. Tambahkan keybinding di `~/.config/yazi/keymap.toml`
-
-Di dalam bagian `[mgr]` (`keymap` atau `prepend_keymap`), tambahkan:
 
 ```toml
 [mgr]
@@ -49,37 +46,39 @@ prepend_keymap = [
 ]
 ```
 
-> Kamu bebas mengganti `` "`" `` dengan tombol lain sesuai selera.
+*(Tombol `` "`" `` bebas diganti sesuai preferensi.)*
 
 ### 4. Restart Yazi
 
-Tutup dan buka kembali Yazi. Badge `Slot 1/3` akan langsung muncul di kanan bawah status bar.
+Tutup lalu buka kembali Yazi. Indikator `Slot 1/3` akan muncul di kanan bawah status bar.
 
-## Cara Penggunaan
+## Penggunaan
 
-1. Seleksi file seperti biasa dengan `<Space>` (bisa lintas direktori). Daftar file terpilih akan muncul di kotak `Selected (N)` di bawah panel kiri.
+1. Seleksi file seperti biasa dengan `<Space>` (bisa lintas folder). Daftar file aktif muncul di kotak `Selected (N)` di kiri bawah.
 2. Tekan `` ` `` untuk membuka menu **Selection Slots**:
 
 | Tombol | Aksi |
 | :--- | :--- |
-| `n` | Membuat slot kosong baru dan langsung berpindah ke sana |
-| `]` | Berpindah ke slot berikutnya (berputar dari akhir ke awal) |
-| `[` | Berpindah ke slot sebelumnya (berputar dari awal ke akhir) |
-| `1` – `9` | Lompat langsung ke nomor slot tertentu (menampilkan warning jika slot belum dibuat) |
-| `d` | Menutup slot aktif (jika tinggal 1 slot, hanya membersihkan isinya) |
-| `Esc` | Menutup menu tanpa mengubah apa pun |
+| `n` | Buat slot kosong baru dan langsung pindah ke sana |
+| `]` | Pindah ke slot berikutnya (berputar ke awal) |
+| `[` | Pindah ke slot sebelumnya (berputar ke akhir) |
+| `1` – `9` | Lompat ke nomor slot tertentu (muncul peringatan jika slot belum ada) |
+| `d` | Tutup slot aktif (jika tinggal 1 slot, hanya mengosongkan isinya) |
+| `Esc` | Tutup menu tanpa mengubah apa pun |
 
-3. Untuk mengosongkan seleksi pada slot yang sedang aktif, cukup gunakan tombol `Esc` bawaan Yazi.
+3. Untuk mengosongkan seleksi pada slot aktif, gunakan `Esc` bawaan Yazi.
 
 ### Contoh Alur Kerja
 
-- Kamu sedang memilih 10 file foto di berbagai folder di **Slot 1**.
-- Tiba-tiba perlu memindahkan 2 file dokumen dulu → tekan `` ` `` lalu `2` (pindah ke **Slot 2**), seleksi 2 dokumen tersebut, lalu `x` → `p`.
-- Setelah selesai, tekan `` ` `` lalu `1` → ke-10 file foto di **Slot 1** langsung terseleksi kembali utuh.
+1. Di **Slot 1**, kamu menyeleksi 10 file foto dari beberapa folder.
+2. Tiba-tiba perlu memindahkan 2 file dokumen lebih dulu → tekan `` ` `` lalu `2` (pindah ke **Slot 2**), pilih 2 dokumen, lalu `x` → `p`.
+3. Setelah selesai, tekan `` ` `` lalu `1` → ke-10 file foto di **Slot 1** kembali terseleksi utuh.
 
-## Potensi & Pengembangan Lebih Lanjut
+## Kustomisasi & Pintasan Langsung
 
-Plugin ini juga bisa dipanggil langsung lewat aksi spesifik di `keymap.toml` tanpa membuka menu modal:
+### Binding langsung tanpa membuka modal menu
+
+Tambahkan di `[mgr].prepend_keymap` pada `keymap.toml`:
 
 ```toml
 { on = [ "g", "1" ], run = "plugin select-slots -- 1",    desc = "Langsung ke Slot 1" },
@@ -88,7 +87,16 @@ Plugin ini juga bisa dipanggil langsung lewat aksi spesifik di `keymap.toml` tan
 { on = [ "g", "[" ], run = "plugin select-slots -- prev", desc = "Slot sebelumnya" },
 ```
 
-Beberapa ide pengembangan lanjutan yang mudah ditambahkan:
-- **Jumlah slot default**: Ubah `{ {}, {}, {} }` di fungsi `tab_state()` pada `main.lua` jika ingin default 1, 2, atau 5 slot.
-- **Persistensi antar sesi**: Menyimpan `t.slots` ke file JSON di `~/.local/state/yazi/` agar isi slot tetap bertahan meskipun Yazi ditutup.
-- **Integrasi dengan plugin lain**: Karena seleksi slot aktif tetap menggunakan `cx.active.selected` bawaan Yazi, seluruh operasi bawaan (`y`, `x`, `d`, `r`, `o`, `O`) dan plugin lain (seperti `context-menu.yazi` atau `smart-paste`) langsung bekerja otomatis tanpa penyesuaian.
+### Mengubah jumlah slot default
+
+Di `main.lua` pada fungsi `tab_state(st)`, ubah jumlah `empty_slot()` pada tabel `slots`:
+
+```lua
+-- Contoh: default 2 slot
+t = { slots = { empty_slot(), empty_slot() }, active = 1, busy = false }
+```
+
+## Catatan
+
+- Seleksi pada slot aktif tetap memakai `cx.active.selected` bawaan Yazi, jadi seluruh perintah standar (`y`, `x`, `d`, `r`, `o`, `O`) dan plugin lain (`context-menu.yazi`, `smart-paste.yazi`) langsung kompatibel.
+- Isi slot disimpan di memori per sesi Yazi (belum persisten setelah Yazi ditutup).
