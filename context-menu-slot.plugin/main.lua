@@ -366,6 +366,7 @@ local NAV_KEYS = {
 	{ on = "<Up>",        act = "prev" },
 	{ on = "i",           act = "prev" },
 	{ on = "<Enter>",     act = "select" },
+	{ on = "o",           act = "select" },
 	{ on = "l",           act = "select" },
 	{ on = "<Right>",     act = "select" },
 	{ on = "<Backspace>", act = "back" },

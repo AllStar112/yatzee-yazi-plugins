@@ -369,7 +369,8 @@ local function setup()
 	Status:children_add(function()
 		local active, total = get_indicator()
 		return ui.Line({
-			ui.Span((" Slot %d/%d "):format(active, total)):fg("black"):bg("blue"):bold(),
+			ui.Span(" "),
+			ui.Span((" Slot %d/%d "):format(active, total)):fg("white"):bg("blue"):bold(),
 		})
 	end, 1500, Status.RIGHT)
 
